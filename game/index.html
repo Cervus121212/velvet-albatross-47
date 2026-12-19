@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMBERLINE — Dawn Patrol over Caldera Coast</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#1a2340;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff}
+  #scene{position:fixed;inset:0}
+  canvas.webgl{display:block;width:100%;height:100%}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.55);z-index:5}
+  #missionCard{top:18px;left:20px;background:linear-gradient(160deg,rgba(10,18,38,.78),rgba(10,18,38,.45));border:1px solid rgba(255,196,110,.55);border-left:5px solid #ffb347;border-radius:12px;padding:12px 16px 11px;max-width:340px;backdrop-filter:blur(3px)}
+  #missionCard .brand{font-size:21px;font-weight:900;letter-spacing:3.5px;color:#ffd9a0}
+  #missionCard .brand span{color:#ff8c42}
+  #missionCard .sub{font-size:11px;letter-spacing:2.2px;color:#bcd6ff;margin:2px 0 8px}
+  #missionTitle{font-size:15px;font-weight:800;color:#fff}
+  #missionText{font-size:12.5px;line-height:1.45;color:#dbe8ff;margin-top:2px}
+  #missionMeta{margin-top:8px;display:flex;gap:8px}
+  .chip{background:rgba(255,179,71,.16);border:1px solid rgba(255,196,110,.6);color:#ffe1b3;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;letter-spacing:.6px}
+  .chip.teal{background:rgba(64,224,208,.14);border-color:rgba(64,224,208,.6);color:#b8fff4}
+  #compassWrap{top:16px;left:50%;transform:translateX(-50%);text-align:center}
+  #compass{background:rgba(8,14,32,.62);border:1px solid rgba(160,200,255,.45);border-radius:10px}
+  #scoreCard{top:18px;right:20px;text-align:right;background:linear-gradient(200deg,rgba(10,18,38,.78),rgba(10,18,38,.45));border:1px solid rgba(140,200,255,.5);border-radius:12px;padding:11px 16px;backdrop-filter:blur(3px)}
+  #scoreCard .lbl{font-size:10.5px;letter-spacing:2.4px;color:#a9c8ff;font-weight:800}
+  #scoreVal{font-size:30px;font-weight:900;color:#ffe1b3;line-height:1.05}
+  #timeVal{font-size:14px;font-weight:800;color:#dbe8ff}
+  #windVal{font-size:12px;color:#9fe8dc;font-weight:700;margin-top:2px}
+  #readouts{left:20px;bottom:20px;display:flex;gap:10px}
+  .readout{min-width:96px;background:linear-gradient(180deg,rgba(8,16,36,.85),rgba(8,16,36,.6));border:1px solid rgba(140,200,255,.55);border-radius:12px;padding:9px 14px 8px;text-align:center}
+  .readout .lbl{font-size:10px;letter-spacing:2.6px;color:#8fb8ff;font-weight:900}
+  .readout .val{font-size:23px;font-weight:900;color:#fff;line-height:1.1;font-variant-numeric:tabular-nums}
+  .readout .val small{font-size:13px;color:#ffd9a0;font-weight:800}
+  .readout.warn .val{color:#ff6b5e}
+  #panel{width:376px;height:auto;display:block}
+  #panelWrap{bottom:14px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(16,20,34,.92),rgba(8,12,26,.94));border:1px solid rgba(255,196,110,.5);border-radius:16px;padding:8px 14px 6px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+  #panelWrap .cap{text-align:center;font-size:9.5px;letter-spacing:3px;color:#ffcf96;font-weight:900;margin-top:2px}
+  #bars{right:20px;bottom:20px;width:196px;background:rgba(8,16,36,.72);border:1px solid rgba(140,200,255,.45);border-radius:12px;padding:12px 14px}
+  .barRow{margin-bottom:9px}
+  .barRow .bl{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:1.8px;font-weight:900;color:#a9c8ff;margin-bottom:4px}
+  .barRow .bl b{color:#ffe1b3}
+  .track{height:9px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8c42,#ffc46e)}
+  .fill.teal{background:linear-gradient(90deg,#1fbfae,#7df0dd)}
+  .fill.blue{background:linear-gradient(90deg,#3d8bff,#9fd0ff)}
+  #hint{font-size:11px;line-height:1.55;color:#cfe2ff}
+  #hint b{color:#ffd9a0}
+  #reticle{left:50%;top:46%;transform:translate(-50%,-50%);width:54px;height:54px;border:2px solid rgba(255,225,179,.85);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25),inset 0 0 18px rgba(255,179,71,.25)}
+  #reticle:before,#reticle:after{content:"";position:absolute;background:rgba(255,225,179,.9)}
+  #reticle:before{left:50%;top:-14px;width:2px;height:12px;transform:translateX(-50%)}
+  #reticle:after{left:50%;bottom:-14px;width:2px;height:12px;transform:translateX(-50%)}
+  #targetMark{width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ffd166;transform:rotate(45deg);border-radius:6px;box-shadow:0 0 16px rgba(255,209,102,.8)}
+  #targetLbl{position:absolute;left:50%;top:40px;transform:translateX(-50%) rotate(-45deg);white-space:nowrap;font-size:11px;font-weight:900;letter-spacing:1.2px;color:#ffe9bd;background:rgba(8,14,32,.65);padding:2px 8px;border-radius:99px}
+  #banner{left:50%;top:21%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .25s}
+  #banner .big{font-size:38px;font-weight:900;letter-spacing:4px;color:#ffe1b3;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+  #banner .small{font-size:15px;font-weight:800;letter-spacing:2px;color:#dbe8ff}
+  #stall{left:50%;top:33%;transform:translateX(-50%);font-size:20px;font-weight:900;letter-spacing:4px;color:#ff6b5e;background:rgba(60,8,8,.55);border:1px solid #ff6b5e;border-radius:10px;padding:6px 18px;display:none}
+  #menu{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,rgba(20,30,64,.25),rgba(6,10,26,.78));pointer-events:auto}
+  #menuCard{width:min(760px,92vw);background:linear-gradient(165deg,rgba(13,22,48,.94),rgba(20,26,54,.9));border:1px solid rgba(255,196,110,.6);border-radius:20px;padding:30px 36px 26px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center}
+  #menuCard h1{font-size:52px;font-weight:900;letter-spacing:9px;color:#ffd9a0}
+  #menuCard h1 span{color:#ff8c42}
+  #menuCard .tag{letter-spacing:3.4px;font-size:12.5px;color:#bcd6ff;font-weight:800;margin:4px 0 18px}
+  .missions{display:flex;gap:12px;margin-bottom:18px}
+  .mcard{flex:1;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(160,200,255,.4);border-radius:14px;padding:14px 15px;cursor:pointer;color:#fff;font-family:inherit}
+  .mcard:hover,.mcard.sel{border-color:#ffb347;background:rgba(255,179,71,.13)}
+  .mcard .n{font-size:10.5px;letter-spacing:2.4px;color:#ffcf96;font-weight:900}
+  .mcard h3{font-size:16.5px;margin:4px 0 5px}
+  .mcard p{font-size:12px;line-height:1.5;color:#cfe2ff}
+  #flyBtn{background:linear-gradient(90deg,#ff8c42,#ffb347);border:0;color:#2a1602;font-size:18px;font-weight:900;letter-spacing:2.5px;border-radius:999px;padding:13px 52px;cursor:pointer;box-shadow:0 10px 30px rgba(255,140,66,.45)}
+  #menuKeys{margin-top:16px;font-size:12px;line-height:1.7;color:#a9c8ff}
+  #menuKeys b{color:#ffe1b3}
+  .hidden{display:none !important}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="hud" id="missionCard">
+  <div class="brand">EMBER<span>LINE</span></div>
+  <div class="sub">DAWN PATROL · CALDERA COAST</div>
+  <div id="missionTitle">Ring Run — Caldera Slalom</div>
+  <div id="missionText">Thread the gold ring. Twelve gates from the harbour to the crater rim.</div>
+  <div id="missionMeta"><span class="chip" id="ringChip">RING 1 / 12</span><span class="chip teal" id="distChip">TARGET 0 m</span></div>
+</div>
+
+<div class="hud" id="compassWrap"><canvas id="compass" width="420" height="46"></canvas></div>
+
+<div class="hud" id="scoreCard">
+  <div class="lbl">SCORE</div><div id="scoreVal">0</div>
+  <div id="timeVal">00:00.0</div><div id="windVal">WIND 240° · 8 kt</div>
+</div>
+
+<div class="hud" id="readouts">
+  <div class="readout" id="roAlt"><div class="lbl">ALTITUDE</div><div class="val"><span id="altVal">0</span><small> ft</small></div></div>
+  <div class="readout" id="roSpd"><div class="lbl">AIRSPEED</div><div class="val"><span id="spdVal">0</span><small> kt</small></div></div>
+  <div class="readout"><div class="lbl">HEADING</div><div class="val"><span id="hdgVal">000</span><small>°</small></div></div>
+  <div class="readout"><div class="lbl">VERT SPEED</div><div class="val"><span id="vsVal">0</span><small> fpm</small></div></div>
+</div>
+
+<div class="hud" id="panelWrap"><canvas id="panel" width="520" height="128"></canvas><div class="cap">EMBER-9 · INSTRUMENTS LIT · GEAR <span id="gearLbl">DOWN</span> · FLAPS <span id="flapLbl">UP</span></div></div>
+
+<div class="hud" id="bars">
+  <div class="barRow"><div class="bl"><span>THROTTLE</span><b id="thrPct">0%</b></div><div class="track"><div class="fill" id="thrFill" style="width:0%"></div></div></div>
+  <div class="barRow"><div class="bl"><span>FUEL</span><b id="fuelPct">100%</b></div><div class="track"><div class="fill teal" id="fuelFill" style="width:100%"></div></div></div>
+  <div class="barRow"><div class="bl"><span>HULL</span><b id="hullPct">100%</b></div><div class="track"><div class="fill blue" id="hullFill" style="width:100%"></div></div></div>
+  <div id="hint"><b>W/S</b> throttle · <b>←→↑↓</b> stick · <b>mouse drag</b> stick<br><b>G</b> gear · <b>F</b> flaps · <b>X</b> drop cargo · <b>C</b> camera<br><b>1/2/3</b> mission · <b>P</b> pause · <b>R</b> restart · <b>M</b> mute</div>
+</div>
+
+<div class="hud" id="reticle"></div>
+<div class="hud" id="targetMark"><div id="targetLbl">RING 1 · 420 m</div></div>
+<div class="hud" id="banner"><div class="big" id="bannerBig">RING 7</div><div class="small" id="bannerSmall">+250 · CLEAN LINE</div></div>
+<div class="hud" id="stall">⚠ STALL — NOSE DOWN · POWER UP</div>
+
+<div id="menu">
+  <div id="menuCard">
+    <h1>EMBER<span>LINE</span></h1>
+    <div class="tag">DAWN PATROL OVER CALDERA COAST · ONE PLANE · THREE CONTRACTS</div>
+    <div class="missions">
+      <button class="mcard sel" data-mission="rings"><div class="n">CONTRACT 1 · KEYS 1</div><h3>◯ Ring Run</h3><p>Twelve gold gates: harbour, lighthouse, turbine ridge, crater rim. Beat the clock, keep the line clean.</p></button>
+      <button class="mcard" data-mission="landing"><div class="n">CONTRACT 2 · KEYS 2</div><h3>🛬 Cliff Landing</h3><p>Crosswind final to the 420 m cliff strip. Green-zone touchdown, centreline, gentle sink — scored live.</p></button>
+      <button class="mcard" data-mission="cargo"><div class="n">CONTRACT 3 · KEYS 3</div><h3>📦 Harbour Cargo</h3><p>Drop the medicine crate by parachute onto the harbour target. Wind is honest; your timing must be too.</p></button>
+    </div>
+    <button id="flyBtn">▶ &nbsp;TAKE OFF</button>
+    <div id="menuKeys"><b>W/S</b> throttle · <b>arrow keys / A,D</b> stick · <b>drag mouse</b> virtual stick · <b>G</b> gear · <b>F</b> flaps · <b>X</b> cargo · <b>C</b> chase / cockpit / wing camera · <b>P</b> pause</div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
